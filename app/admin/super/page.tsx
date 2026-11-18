@@ -27,16 +27,17 @@ export default function SuperPage() {
     await supabase.rpc("expire_admin_requests");
     const [{ data: profileData, error: profileError }, { data: requestData, error: requestError }] = await Promise.all([
       supabase.from("profiles").select("id,public_name,role,is_suspended").order("public_name"),
-      supabase.from("admin_requests").select("id,user_id,status,confirmed_at,expires_at,profiles(public_name)").order("requested_at", { ascending: false }),
+      supabase.from("admin_requests").select("id,user_id,status,confirmed_at,expires_at").order("requested_at", { ascending: false }),
     ]);
     if (profileError || requestError) {
       setErrorMessage("No pudimos cargar la gestión de Super.");
       return;
     }
-    setProfiles((profileData ?? []) as Profile[]);
+    const loadedProfiles = (profileData ?? []) as Profile[];
+    const profileNames = new Map(loadedProfiles.map((profile) => [profile.id, profile.public_name]));
+    setProfiles(loadedProfiles);
     setRequests((requestData ?? []).map((request) => {
-      const profile = Array.isArray(request.profiles) ? request.profiles[0] : request.profiles;
-      return { ...request, profile_name: profile?.public_name ?? request.user_id.slice(0, 8) };
+      return { ...request, profile_name: profileNames.get(request.user_id) ?? request.user_id.slice(0, 8) };
     }) as AdminRequest[]);
   }
 
