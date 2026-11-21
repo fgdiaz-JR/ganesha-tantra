@@ -35,6 +35,7 @@ const superLinks = [
 export function AppShell({ children, active }: { children: React.ReactNode; active?: string }) {
   const [dark, setDark] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const saved = window.localStorage.getItem("ganesha-theme");
@@ -63,6 +64,15 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 801px)");
+    const closeMenuOnDesktop = () => {
+      if (desktop.matches) setMobileMenuOpen(false);
+    };
+    desktop.addEventListener("change", closeMenuOnDesktop);
+    return () => desktop.removeEventListener("change", closeMenuOnDesktop);
+  }, []);
+
   function toggleTheme() {
     const next = !dark;
     setDark(next);
@@ -73,7 +83,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
   return (
     <div className="min-h-screen">
       <header className="site-header">
-        <div className="container flex min-h-20 items-center justify-between gap-4 py-3">
+        <div className="container header-inner flex min-h-20 items-center justify-between gap-4 py-3">
           <Link href="/" className="flex items-center gap-3" aria-label="Ir al inicio de Ganesha Tantra">
             <BrandLogo />
             <span className="text-sm font-bold sm:text-base">Ganesha Tantra</span>
@@ -84,6 +94,16 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
             ))}
           </nav>}
           <div className="flex items-center gap-2">
+            {role && <button
+              type="button"
+              className="menu-toggle"
+              aria-label={mobileMenuOpen ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <span className={mobileMenuOpen ? "menu-icon is-open" : "menu-icon"} aria-hidden="true"><span /><span /><span /></span>
+            </button>}
             <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"} title={dark ? "Modo claro" : "Modo oscuro"}>
               {dark ? "☼" : "◐"}
             </button>
@@ -91,6 +111,11 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
             {role && <button type="button" className="btn btn-ghost" onClick={async () => { const { error } = await createClient().auth.signOut(); if (error) console.error("No se pudo cerrar la sesión.", error); }}>Salir</button>}
           </div>
         </div>
+        {role && <nav id="mobile-navigation" className={`mobile-nav${mobileMenuOpen ? " is-open" : ""}`} aria-label="Navegación principal móvil" aria-hidden={!mobileMenuOpen}>
+          {(role === "super" ? superLinks : role === "moderador" ? moderatorLinks : citizenLinks).map(([href, label]) => (
+            <Link key={href} href={href} className="mobile-nav-link" aria-current={active === href ? "page" : undefined} tabIndex={mobileMenuOpen ? undefined : -1} onClick={() => setMobileMenuOpen(false)}>{label}</Link>
+          ))}
+        </nav>}
       </header>
       <main>{children}</main>
     </div>
