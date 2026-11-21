@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { createClient } from "@/lib/supabase/client";
+import { apiRequest } from "@/lib/api/client";
 
 type Role = "ciudadano" | "moderador" | "super";
 
@@ -33,6 +34,7 @@ const superLinks = [
 ];
 
 export function AppShell({ children, active }: { children: React.ReactNode; active?: string }) {
+  const router = useRouter();
   const [dark, setDark] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -44,24 +46,11 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDark(initial);
     document.documentElement.dataset.theme = initial ? "dark" : "light";
-    const supabase = createClient();
-    const loadRole = async (userId: string) => {
-      const { data, error } = await supabase.from("profiles").select("role").eq("id", userId).single();
-      if (error) {
-        console.error("No se pudo cargar el rol del perfil.", error);
-        setRole(null);
-        return;
-      }
-      if (data.role === "ciudadano" || data.role === "moderador" || data.role === "super") setRole(data.role);
-    };
-    void supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) void loadRole(user.id);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) void loadRole(session.user.id);
-      else setRole(null);
-    });
-    return () => subscription.unsubscribe();
+    let cancelled = false;
+    void apiRequest<{ user: { id: string; email?: string } | null; role: Role | null }>("/api/v1/auth")
+      .then(({ user, role: currentRole }) => { if (!cancelled) setRole(user ? currentRole : null); })
+      .catch(() => { if (!cancelled) setRole(null); });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -82,6 +71,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
 
   return (
     <div className="min-h-screen">
+      <a className="skip-link" href="#main-content">Saltar al contenido principal</a>
       <header className="site-header">
         <div className="container header-inner flex min-h-20 items-center justify-between gap-4 py-3">
           <Link href="/" className="flex items-center gap-3" aria-label="Ir al inicio de Ganesha Tantra">
@@ -108,7 +98,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
               {dark ? "☼" : "◐"}
             </button>
             {!role && <Link href="/auth/login" className="btn btn-primary">Iniciar sesión</Link>}
-            {role && <button type="button" className="btn btn-ghost" onClick={async () => { const { error } = await createClient().auth.signOut(); if (error) console.error("No se pudo cerrar la sesión.", error); }}>Salir</button>}
+            {role && <button type="button" className="btn btn-ghost" onClick={async () => { try { await apiRequest("/api/v1/auth", { method: "DELETE" }); router.push("/"); router.refresh(); } catch (error) { console.error("No se pudo cerrar la sesión.", error); } }}>Salir</button>}
           </div>
         </div>
         {role && <nav id="mobile-navigation" className={`mobile-nav${mobileMenuOpen ? " is-open" : ""}`} aria-label="Navegación principal móvil" aria-hidden={!mobileMenuOpen}>
@@ -117,7 +107,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
           ))}
         </nav>}
       </header>
-      <main>{children}</main>
+      <main id="main-content" tabIndex={-1}>{children}</main>
     </div>
   );
 }

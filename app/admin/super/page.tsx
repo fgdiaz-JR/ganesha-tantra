@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { createClient } from "@/lib/supabase/client";
+import { apiJson, apiRequest, ApiClientError } from "@/lib/api/client";
 import { useRouter } from "next/navigation";
 
 type Role = "ciudadano" | "moderador" | "super";
@@ -18,82 +18,38 @@ export default function SuperPage() {
   const [message, setMessage] = useState("");
 
   async function loadData() {
-    const supabase = createClient();
-    const { error: syncError } = await supabase.rpc("sync_admin_requests");
-    if (syncError) {
-      setErrorMessage("No pudimos sincronizar las solicitudes de admin.");
-      return;
-    }
-    await supabase.rpc("expire_admin_requests");
-    const [{ data: profileData, error: profileError }, { data: requestData, error: requestError }] = await Promise.all([
-      supabase.from("profiles").select("id,public_name,role,is_suspended").order("public_name"),
-      supabase.from("admin_requests").select("id,user_id,status,confirmed_at,expires_at").order("requested_at", { ascending: false }),
-    ]);
-    if (profileError || requestError) {
-      setErrorMessage("No pudimos cargar la gestión de Super.");
-      return;
-    }
-    const loadedProfiles = (profileData ?? []) as Profile[];
-    const profileNames = new Map(loadedProfiles.map((profile) => [profile.id, profile.public_name]));
-    setProfiles(loadedProfiles);
-    setRequests((requestData ?? []).map((request) => {
-      return { ...request, profile_name: profileNames.get(request.user_id) ?? request.user_id.slice(0, 8) };
-    }) as AdminRequest[]);
+    const data = await apiRequest<{ profiles: Profile[]; requests: AdminRequest[] }>("/api/v1/super");
+    setProfiles(data.profiles); setRequests(data.requests); setErrorMessage("");
   }
 
   useEffect(() => {
-    const supabase = createClient();
-    void supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) {
-        router.replace("/auth/login?redirect=/admin/super");
-        return;
-      }
-      const { data: profile } = await supabase.from("profiles").select("role,is_suspended").eq("id", user.id).single();
-      if (profile?.role !== "super" || profile.is_suspended) {
-        router.replace("/explorar");
-        return;
-      }
-      setCheckingAccess(false);
-      await loadData();
+    // The initial request synchronizes this page with the protected API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadData().then(() => setCheckingAccess(false)).catch((error: unknown) => {
+      if (error instanceof ApiClientError && error.status === 401) router.replace("/auth/login?redirect=/admin/super");
+      else if (error instanceof ApiClientError && error.status === 403) router.replace("/explorar");
+      else { setErrorMessage("No pudimos cargar la gestión de Super."); setCheckingAccess(false); }
     });
   }, [router]);
 
   async function changeRole(profile: Profile, role: Role) {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { error } = await supabase.from("profiles").update({ role, updated_at: new Date().toISOString() }).eq("id", profile.id);
-    if (error) {
-      setErrorMessage("No pudimos cambiar el rol.");
-      return;
-    }
-    await supabase.from("audit_logs").insert({ moderator_id: user.id, action: "cambiar_rol", target_type: "profile", target_id: profile.id, reason: `${profile.role} -> ${role}` });
+    try { await apiRequest("/api/v1/super", apiJson("POST", { action: "change-role", profileId: profile.id, role })); }
+    catch (error) { setErrorMessage(error instanceof Error ? error.message : "No pudimos cambiar el rol."); return; }
     setMessage("Rol actualizado y registrado.");
     await loadData();
   }
 
   async function toggleSuspension(profile: Profile) {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user || profile.id === user.id) return;
     const next = !profile.is_suspended;
-    const { error } = await supabase.from("profiles").update({ is_suspended: next, updated_at: new Date().toISOString() }).eq("id", profile.id);
-    if (error) {
-      setErrorMessage("No pudimos actualizar la suspensión.");
-      return;
-    }
-    await supabase.from("audit_logs").insert({ moderator_id: user.id, action: next ? "suspender_cuenta" : "reactivar_cuenta", target_type: "profile", target_id: profile.id, reason: next ? "Suspensión gestionada por Super" : "Reactivación gestionada por Super" });
+    try { await apiRequest("/api/v1/super", apiJson("POST", { action: "toggle-suspension", profileId: profile.id })); }
+    catch (error) { setErrorMessage(error instanceof Error ? error.message : "No pudimos actualizar la suspensión."); return; }
     setMessage(next ? "Cuenta suspendida." : "Cuenta reactivada.");
     await loadData();
   }
 
   async function reviewRequest(request: AdminRequest, action: "approve" | "reject") {
-    const functionName = action === "approve" ? "approve_admin_request" : "reject_admin_request";
-    const { data, error } = await createClient().rpc(functionName, { request_id: request.id, rejection_reason: action === "reject" ? "Solicitud rechazada por Super" : undefined });
-    if (error || data === false) {
-      setErrorMessage("La solicitud ya expiró o no pudo procesarse.");
-      return;
-    }
+    try { await apiRequest("/api/v1/super", apiJson("POST", { action: "review-request", requestId: request.id, decision: action })); }
+    catch (error) { setErrorMessage(error instanceof Error ? error.message : "La solicitud ya expiró o no pudo procesarse."); return; }
     setMessage(action === "approve" ? "Solicitud aprobada. El usuario ahora es Moderador." : "Solicitud rechazada.");
     await loadData();
   }

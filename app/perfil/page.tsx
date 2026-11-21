@@ -3,7 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AppShell } from "@/components/AppShell";
-import { createClient } from "@/lib/supabase/client";
+import { apiRequest } from "@/lib/api/client";
 
 type Profile = {
   public_name: string;
@@ -40,38 +40,16 @@ export default function PerfilPage() {
 
   useEffect(() => {
     async function loadProfile() {
-      const supabase = createClient();
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
-        setErrorMessage("No pudimos comprobar tu sesión. Vuelve a iniciar sesión.");
-        setLoading(false);
-        return;
-      }
-
-      const [{ data: profileData, error: profileError }, { data: skillData, error: skillsError }] = await Promise.all([
-        supabase.from("profiles").select("public_name,bio,location,availability,experience,portfolio_url,avatar_path").eq("id", user.id).single(),
-        supabase.from("skills").select("title").eq("profile_id", user.id).eq("status", "activa").order("created_at"),
-      ]);
-
-      if (profileError || skillsError) {
+      try {
+        const data = await apiRequest<{ profile: Profile; skills: string[]; avatarUrl: string | null }>("/api/v1/profile");
+        setProfile({ ...data.profile, bio: data.profile.bio ?? "", location: data.profile.location ?? "", availability: data.profile.availability ?? "", experience: data.profile.experience ?? "", portfolio_url: data.profile.portfolio_url ?? "" });
+        setAvatarPreview(data.avatarUrl);
+        setSkills(data.skills);
+      } catch {
         setErrorMessage("No pudimos cargar tu perfil. Inténtalo de nuevo.");
-      } else {
-        setProfile({
-          public_name: profileData?.public_name ?? "",
-          bio: profileData?.bio ?? "",
-          location: profileData?.location ?? "",
-          availability: profileData?.availability ?? "",
-          experience: profileData?.experience ?? "",
-          portfolio_url: profileData?.portfolio_url ?? "",
-          avatar_path: profileData?.avatar_path ?? null,
-        });
-        if (profileData?.avatar_path) {
-          const { data } = createClient().storage.from("avatars").getPublicUrl(profileData.avatar_path);
-          setAvatarPreview(data.publicUrl);
-        }
-        setSkills((skillData ?? []).map((skill) => skill.title));
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
 
     void loadProfile();
@@ -107,9 +85,7 @@ export default function PerfilPage() {
     }
     if (avatarObjectUrl.current) URL.revokeObjectURL(avatarObjectUrl.current);
     avatarObjectUrl.current = file ? URL.createObjectURL(file) : null;
-    setAvatarPreview(avatarObjectUrl.current ?? (profile.avatar_path
-      ? createClient().storage.from("avatars").getPublicUrl(profile.avatar_path).data.publicUrl
-      : null));
+    if (avatarObjectUrl.current) setAvatarPreview(avatarObjectUrl.current);
     setAvatar(file);
     setErrorMessage("");
   }
@@ -123,88 +99,25 @@ export default function PerfilPage() {
       return;
     }
     setIsSaving(true);
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      setErrorMessage("Tu sesión terminó. Vuelve a iniciar sesión.");
+    const body = new FormData();
+    for (const [key, value] of Object.entries({
+      public_name: profile.public_name, bio: profile.bio, location: profile.location,
+      availability: profile.availability, experience: profile.experience, portfolio_url: profile.portfolio_url,
+    })) body.set(key, value);
+    body.set("skills", JSON.stringify(skills));
+    if (avatar) body.set("avatar", avatar);
+    try {
+      const saved = await apiRequest<{ saved: boolean; avatarPath: string | null; avatarUrl: string | null }>("/api/v1/profile", { method: "PUT", body });
+      setProfile((current) => ({ ...current, avatar_path: saved.avatarPath }));
+      if (avatarObjectUrl.current) { URL.revokeObjectURL(avatarObjectUrl.current); avatarObjectUrl.current = null; }
+      if (avatar) setAvatarPreview(saved.avatarUrl);
+      setAvatar(null);
+      setMessage("Perfil guardado. Tus habilidades ya están actualizadas.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "No pudimos guardar tu perfil.");
+    } finally {
       setIsSaving(false);
-      return;
     }
-
-    let avatarPath = profile.avatar_path;
-    if (avatar) {
-      const extension = avatar.name.split(".").pop()?.toLowerCase() || "jpg";
-      avatarPath = `${user.id}/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from("avatars").upload(avatarPath, avatar, { upsert: false });
-      if (uploadError) {
-        setErrorMessage("No pudimos subir el avatar. Revisa el formato e inténtalo de nuevo.");
-        setIsSaving(false);
-        return;
-      }
-    }
-
-    const { error: profileError } = await supabase.from("profiles").upsert({
-      id: user.id,
-      public_name: profile.public_name.trim(),
-      bio: profile.bio.trim() || null,
-      location: profile.location.trim() || null,
-      availability: profile.availability.trim() || null,
-      experience: profile.experience.trim() || null,
-      portfolio_url: profile.portfolio_url.trim() || null,
-      avatar_path: avatarPath,
-      updated_at: new Date().toISOString(),
-    });
-    if (profileError) {
-      console.error("No se pudo guardar el perfil.", profileError);
-      if (profileError.code === "42501") {
-        setErrorMessage("Supabase rechazó el guardado por permisos (RLS).");
-      } else if (profileError.code === "23514") {
-        setErrorMessage("Uno de los campos supera los límites permitidos.");
-      } else {
-        setErrorMessage(`No pudimos guardar tu perfil (código ${profileError.code ?? "desconocido"}).`);
-      }
-      setIsSaving(false);
-      return;
-    }
-
-    const { data: existingSkills, error: existingError } = await supabase.from("skills").select("id,title").eq("profile_id", user.id);
-    if (existingError) {
-      setErrorMessage("El perfil se guardó, pero no pudimos sincronizar tus habilidades.");
-      setIsSaving(false);
-      return;
-    }
-    const activeTitles = new Set(skills.map((skill) => skill.toLowerCase()));
-    const removedIds = (existingSkills ?? []).filter((skill) => !activeTitles.has(skill.title.toLowerCase())).map((skill) => skill.id);
-    if (removedIds.length > 0) {
-      const { error: hideError } = await supabase.from("skills").update({ status: "oculta" }).in("id", removedIds);
-      if (hideError) {
-        setErrorMessage("El perfil se guardó, pero no pudimos sincronizar tus habilidades.");
-        setIsSaving(false);
-        return;
-      }
-    }
-    if (skills.length > 0) {
-      const { error: skillsError } = await supabase.from("skills").upsert(
-        skills.map((title) => ({ profile_id: user.id, title, status: "activa" })),
-        { onConflict: "profile_id,title" },
-      );
-      if (skillsError) {
-        setErrorMessage("El perfil se guardó, pero no pudimos sincronizar tus habilidades.");
-        setIsSaving(false);
-        return;
-      }
-    }
-    setProfile((current) => ({ ...current, avatar_path: avatarPath }));
-    if (avatarObjectUrl.current) {
-      URL.revokeObjectURL(avatarObjectUrl.current);
-      avatarObjectUrl.current = null;
-    }
-    if (avatarPath) {
-      setAvatarPreview(supabase.storage.from("avatars").getPublicUrl(avatarPath).data.publicUrl);
-    }
-    setAvatar(null);
-    setMessage("Perfil guardado. Tus habilidades ya están actualizadas.");
-    setIsSaving(false);
   }
 
   return (

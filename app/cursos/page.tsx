@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
-import { createClient } from "@/lib/supabase/client";
+import { apiJson, apiRequest } from "@/lib/api/client";
+import { AccessibleDialog } from "@/components/AccessibleDialog";
 
 type Course = { id: string; category: string; title: string; description: string; status: "borrador" | "publicado" | "archivado" };
-type Lesson = { id: string; title: string; content: string; sort_order: number; video_path?: string | null; video_name?: string | null; guide_path?: string | null; guide_name?: string | null; videoUrl?: string; guideUrl?: string };
+type Lesson = { id: string; title: string; content: string; sort_order: number; video_name?: string | null; guide_name?: string | null; videoUrl?: string | null; guideUrl?: string | null; captionsUrl?: string | null };
 type Enrollment = { id: string };
 
 export default function CursosPage() {
+  const router = useRouter();
   const [courses, setCourses] = useState<Course[]>([]);
   const [selected, setSelected] = useState<Course | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -18,71 +21,40 @@ export default function CursosPage() {
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [category, setCategory] = useState("Todas");
+  const [requiresLogin, setRequiresLogin] = useState(false);
 
   useEffect(() => {
-    void createClient().from("courses").select("id,category,title,description,status").eq("status", "publicado").order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (error) setErrorMessage("No pudimos cargar los cursos.");
-        setCourses((data ?? []) as Course[]);
-        setLoading(false);
-      });
+    void apiRequest<{ courses: Course[] }>("/api/v1/courses")
+      .then(({ courses: list }) => setCourses(list))
+      .catch((error: unknown) => setErrorMessage(error instanceof Error ? error.message : "No pudimos cargar los cursos."))
+      .finally(() => setLoading(false));
   }, []);
 
   async function openCourse(course: Course) {
     setSelected(course);
     setMessage("");
     setErrorMessage("");
-    const supabase = createClient();
-    const [{ data: lessonData, error: lessonError }, { data: { user } }] = await Promise.all([
-      supabase.from("course_lessons").select("id,title,content,sort_order,video_path,video_name,guide_path,guide_name").eq("course_id", course.id).order("sort_order"),
-      supabase.auth.getUser(),
-    ]);
-    if (lessonError) {
-      setErrorMessage("No pudimos cargar las lecciones.");
-      return;
-    }
-    const lessonsWithUrls = await Promise.all(((lessonData ?? []) as Lesson[]).map(async (lesson) => {
-      const [{ data: video }, { data: guide }] = await Promise.all([
-        lesson.video_path ? supabase.storage.from("course-materials").createSignedUrl(lesson.video_path, 3600) : Promise.resolve({ data: null }),
-        lesson.guide_path ? supabase.storage.from("course-materials").createSignedUrl(lesson.guide_path, 3600) : Promise.resolve({ data: null }),
-      ]);
-      return { ...lesson, videoUrl: video?.signedUrl, guideUrl: guide?.signedUrl };
-    }));
-    setLessons(lessonsWithUrls);
-    if (user) {
-      const { data } = await supabase.from("course_enrollments").select("id").eq("course_id", course.id).eq("user_id", user.id).maybeSingle();
-      setEnrollment(data);
-      if (data) {
-        const { data: progress } = await supabase.from("course_progress").select("completed_lessons").eq("enrollment_id", data.id).maybeSingle();
-        setCompleted(progress?.completed_lessons ?? 0);
-      } else setCompleted(0);
-    }
+    setRequiresLogin(false);
+    try {
+      const data = await apiRequest<{ lessons: Lesson[]; enrollment: { id: string; completed: number } | null; requiresLogin: boolean; requiresEnrollment: boolean }>(`/api/v1/courses/${course.id}`);
+      setLessons(data.lessons); setEnrollment(data.enrollment ? { id: data.enrollment.id } : null); setCompleted(data.enrollment?.completed ?? 0); setRequiresLogin(data.requiresLogin);
+    } catch (error) { setErrorMessage(error instanceof Error ? error.message : "No pudimos cargar el curso."); }
   }
 
   async function enroll() {
     if (!selected) return;
-    const { data: { user } } = await createClient().auth.getUser();
-    if (!user) {
-      setErrorMessage("Necesitas iniciar sesión para inscribirte.");
-      return;
-    }
-    const { data, error } = await createClient().from("course_enrollments").insert({ course_id: selected.id, user_id: user.id }).select("id").single();
-    if (error) {
-      setErrorMessage("No pudimos completar la inscripción.");
-      return;
-    }
-    setEnrollment(data);
-    setMessage("Te inscribiste al curso.");
+    if (requiresLogin) { router.push(`/auth/login?redirect=${encodeURIComponent("/cursos")}`); return; }
+    try {
+      const data = await apiRequest<{ enrollment: Enrollment; completed: number }>("/api/v1/courses", apiJson("POST", { action: "enroll", courseId: selected.id }));
+      setEnrollment(data.enrollment); setCompleted(0); await openCourse(selected); setMessage("Te inscribiste al curso.");
+    } catch (error) { setErrorMessage(error instanceof Error ? error.message : "No pudimos completar la inscripción."); }
   }
 
   async function markLesson() {
-    if (!enrollment || completed >= lessons.length) return;
-    const next = completed + 1;
-    const { error } = await createClient().from("course_progress").upsert({ enrollment_id: enrollment.id, completed_lessons: next, updated_at: new Date().toISOString() });
-    if (error) {
-      setErrorMessage("No pudimos guardar tu progreso.");
-      return;
-    }
+    if (!selected || !enrollment || completed >= lessons.length) return;
+    let next = completed + 1;
+    try { ({ completed: next } = await apiRequest<{ completed: number }>(`/api/v1/courses/${selected.id}/progress`, { method: "PATCH" })); }
+    catch (error) { setErrorMessage(error instanceof Error ? error.message : "No pudimos guardar tu progreso."); return; }
     setCompleted(next);
     setMessage(next === lessons.length ? "Curso completado." : "Progreso guardado.");
   }
@@ -100,6 +72,6 @@ export default function CursosPage() {
     <section className="grid gap-4 md:grid-cols-2" aria-label="Catálogo de cursos">
       {visibleCourses.map((course) => <article key={course.id} className="surface card space-y-4"><p className="eyebrow">{course.category}</p><h2 className="text-xl font-bold">{course.title}</h2><p className="muted">{course.description}</p><button type="button" className="btn btn-primary" onClick={() => void openCourse(course)}>Ver curso</button></article>)}
     </section>
-    {selected && <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="course-title"><div className="surface card max-h-[90vh] w-full max-w-2xl space-y-5 overflow-y-auto"><div><p className="eyebrow">Curso gratuito</p><h2 id="course-title" className="mt-1 text-2xl font-bold">{selected.title}</h2><p className="mt-2 muted">{selected.description}</p></div>{!enrollment ? <button type="button" className="btn btn-primary" onClick={() => void enroll()}>Inscribirme</button> : <div className="space-y-3"><p className="text-sm muted">Progreso: {completed} de {lessons.length} lecciones</p>{lessons.map((lesson, index) => <article key={lesson.id} className={`elevated rounded-xl p-4 ${index < completed ? "opacity-70" : ""}`}><h3 className="font-bold">{index + 1}. {lesson.title}</h3><p className="mt-2 whitespace-pre-wrap text-sm muted">{lesson.content}</p>{lesson.videoUrl && <video className="mt-3 w-full rounded-lg" controls preload="metadata" src={lesson.videoUrl}><track kind="captions" /></video>}{lesson.guideUrl && <a className="mt-3 inline-flex btn btn-secondary" href={lesson.guideUrl} target="_blank" rel="noreferrer">Abrir guía PDF{lesson.guide_name ? `: ${lesson.guide_name}` : ""}</a>}</article>)}<button type="button" className="btn btn-primary" disabled={completed >= lessons.length || lessons.length === 0} onClick={() => void markLesson()}>{completed >= lessons.length ? "Curso completado" : "Marcar siguiente lección"}</button></div>}<button type="button" className="btn btn-ghost" onClick={() => setSelected(null)}>Cerrar</button></div></div>}
+    {selected && <AccessibleDialog titleId="course-title" className="surface card space-y-5" onClose={() => setSelected(null)}><div><p className="eyebrow">Curso gratuito</p><h2 id="course-title" className="mt-1 text-2xl font-bold">{selected.title}</h2><p className="mt-2 muted">{selected.description}</p></div>{!enrollment ? <><p className="muted">{requiresLogin ? "Inicia sesión para inscribirte y ver las lecciones." : "Inscríbete para ver las lecciones y guardar tu progreso."}</p><button type="button" className="btn btn-primary" onClick={() => void enroll()}>{requiresLogin ? "Iniciar sesión" : "Inscribirme"}</button></> : <div className="space-y-3"><p className="text-sm muted">Progreso: {completed} de {lessons.length} lecciones</p>{lessons.map((lesson, index) => <article key={lesson.id} className={`elevated rounded-xl p-4 ${index < completed ? "opacity-70" : ""}`}><h3 className="font-bold">{index + 1}. {lesson.title}</h3><p className="mt-2 whitespace-pre-wrap text-sm muted">{lesson.content}</p>{lesson.videoUrl && <video className="mt-3 w-full rounded-lg" controls preload="metadata" src={lesson.videoUrl}>{lesson.captionsUrl && <track kind="captions" src={lesson.captionsUrl} srcLang="es" label="Español" default />}</video>}{lesson.guideUrl && <a className="mt-3 inline-flex btn btn-secondary" href={lesson.guideUrl} target="_blank" rel="noreferrer">Abrir guía PDF{lesson.guide_name ? `: ${lesson.guide_name}` : ""}</a>}</article>)}<button type="button" className="btn btn-primary" disabled={completed >= lessons.length || lessons.length === 0} onClick={() => void markLesson()}>{completed >= lessons.length ? "Curso completado" : "Marcar siguiente lección"}</button></div>}<button type="button" className="btn btn-ghost" onClick={() => setSelected(null)}>Cerrar</button></AccessibleDialog>}
   </div></AppShell>;
 }
