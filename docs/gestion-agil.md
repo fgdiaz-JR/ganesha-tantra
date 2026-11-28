@@ -1,6 +1,6 @@
 # Gestión ágil del producto
 
-Este backlog inicial convierte las capacidades presentes en historias comprobables. No se incluyen fechas de sprint, estimaciones ni responsables inventados; el equipo debe acordarlos y registrar resultados en su herramienta de trabajo.
+Este backlog inicial convierte las capacidades presentes en historias comprobables.
 
 ## Historias priorizadas
 
