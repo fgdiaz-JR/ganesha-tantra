@@ -123,7 +123,7 @@ export default function PerfilPage() {
   return (
     <AppShell active="/perfil">
       <div className="container max-w-3xl space-y-8 py-10">
-        <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow">Tu perfil</p><h1 className="mt-2 text-4xl font-bold">Mi perfil</h1><p className="mt-3 muted">Consulta tu información y edítala cuando lo necesites.</p></div>{!loading && <button type="button" className="btn btn-primary" onClick={() => { setIsEditing((current) => !current); setMessage(""); setErrorMessage(""); }}>{isEditing ? "Cancelar edición" : "Editar perfil"}</button>}</div>
+        <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="eyebrow">Tu perfil</p><h1 className="mt-2 text-3xl sm:text-4xl font-bold">Mi perfil</h1><p className="mt-3 muted">Consulta tu información y edítala cuando lo necesites.</p></div>{!loading && <button type="button" className="btn btn-primary" onClick={() => { setIsEditing((current) => !current); setMessage(""); setErrorMessage(""); }}>{isEditing ? "Cancelar edición" : "Editar perfil"}</button>}</div>
         {!isEditing && !loading && <section className="surface card space-y-6">
           <div className="flex flex-wrap items-center gap-5">
             <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border border-[var(--line)] bg-[var(--surface-elevated)]">
@@ -131,7 +131,7 @@ export default function PerfilPage() {
             </div>
             <div><p className="eyebrow">Nombre público</p><h2 className="mt-1 text-3xl font-bold">{profile.public_name || "Sin nombre público"}</h2><p className="mt-1 muted">{profile.location || "Ubicación no especificada"}</p></div>
           </div>
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             <div className="elevated rounded-xl p-4"><p className="eyebrow">Sobre mí</p><p className="mt-2 whitespace-pre-wrap">{profile.bio || "Aún no has añadido una biografía."}</p></div>
             <div className="elevated rounded-xl p-4"><p className="eyebrow">Disponibilidad</p><p className="mt-2">{profile.availability || "No especificada"}</p></div>
             <div className="elevated rounded-xl p-4 md:col-span-2"><p className="eyebrow">Experiencia</p><p className="mt-2 whitespace-pre-wrap">{profile.experience || "Aún no has añadido experiencia."}</p></div>
@@ -143,7 +143,7 @@ export default function PerfilPage() {
           {loading ? <p className="muted">Cargando tu perfil...</p> : <>
             <div><label htmlFor="name" className="font-bold">Nombre público</label><p className="text-sm muted">Entre 2 y 80 caracteres.</p><input id="name" className="field mt-2" required minLength={2} maxLength={80} value={profile.public_name} onChange={(event) => updateProfile("public_name", event.target.value)} /></div>
             <div><label htmlFor="bio" className="font-bold">Cuéntanos sobre ti</label><p className="text-sm muted">Hasta 280 caracteres.</p><textarea id="bio" className="field mt-2 min-h-28" maxLength={280} value={profile.bio} onChange={(event) => updateProfile("bio", event.target.value)} /></div>
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-5 lg:grid-cols-2">
               <div><label htmlFor="location" className="font-bold">Ubicación</label><input id="location" className="field mt-2" maxLength={120} value={profile.location} onChange={(event) => updateProfile("location", event.target.value)} /></div>
               <div><label htmlFor="availability" className="font-bold">Disponibilidad</label><input id="availability" className="field mt-2" maxLength={120} placeholder="Ej. Tardes entre semana" value={profile.availability} onChange={(event) => updateProfile("availability", event.target.value)} /></div>
             </div>

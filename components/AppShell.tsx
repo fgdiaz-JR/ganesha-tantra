@@ -54,7 +54,7 @@ export function AppShell({ children, active }: { children: React.ReactNode; acti
   }, []);
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 801px)");
+    const desktop = window.matchMedia("(min-width: 1101px)");
     const closeMenuOnDesktop = () => {
       if (desktop.matches) setMobileMenuOpen(false);
     };

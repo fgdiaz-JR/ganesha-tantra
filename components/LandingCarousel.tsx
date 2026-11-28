@@ -38,7 +38,7 @@ export function LandingCarousel() {
           <h3 className="text-2xl font-bold">{slide.title}</h3>
           <p className="muted">{slide.description}</p>
         </div>
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex gap-2" aria-label="Seleccionar paso">
             {slides.map((item, index) => <button key={item.number} type="button" className={`carousel-dot ${index === current ? "is-active" : ""}`} onClick={() => setCurrent(index)} aria-label={`Ver paso ${item.number}`} aria-current={index === current ? "true" : undefined} />)}
           </div>

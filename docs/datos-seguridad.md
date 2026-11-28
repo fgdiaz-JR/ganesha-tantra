@@ -4,27 +4,27 @@
 
 ```mermaid
 erDiagram
-  PROFILES ||--o{ SKILLS : ofrece
-  PROFILES ||--o{ SERVICES : publica
-  SKILLS ||--o{ SERVICES : clasifica
-  SERVICES ||--o{ SERVICE_IMAGES : contiene
-  PROFILES ||--o{ REQUESTS : envia
-  PROFILES ||--o{ REQUESTS : recibe
-  SERVICES ||--o{ REQUESTS : origina
-  REQUESTS ||--o| CONVERSATIONS : habilita
-  CONVERSATIONS ||--o{ MESSAGES : contiene
-  MESSAGES ||--o{ MESSAGE_ATTACHMENTS : adjunta
-  REQUESTS ||--o{ RATINGS : recibe
-  PROFILES ||--o{ REPORTS : reporta
-  PROFILES ||--o{ AUDIT_LOGS : modera
-  PROFILES ||--o{ ADMIN_REQUESTS : solicita
-  PROFILES ||--o{ COURSES : crea
-  COURSES ||--o{ COURSE_LESSONS : contiene
-  COURSES ||--o{ COURSE_ENROLLMENTS : admite
-  COURSE_ENROLLMENTS ||--o| COURSE_PROGRESS : registra
+  PERFILES ||--o{ HABILIDADES : ofrece
+  PERFILES ||--o{ SERVICIOS : publica
+  HABILIDADES ||--o{ SERVICIOS : clasifica
+  SERVICIOS ||--o{ IMAGENES_SERVICIO : contiene
+  PERFILES ||--o{ SOLICITUDES : envía
+  PERFILES ||--o{ SOLICITUDES : recibe
+  SERVICIOS ||--o{ SOLICITUDES : origina
+  SOLICITUDES ||--o| CONVERSACIONES : habilita
+  CONVERSACIONES ||--o{ MENSAJES : contiene
+  MENSAJES ||--o{ ARCHIVOS_MENSAJE : adjunta
+  SOLICITUDES ||--o{ VALORACIONES : recibe
+  PERFILES ||--o{ REPORTES : crea
+  PERFILES ||--o{ REGISTROS_AUDITORIA : modera
+  PERFILES ||--o{ SOLICITUDES_MODERADOR : presenta
+  PERFILES ||--o{ CURSOS : crea
+  CURSOS ||--o{ LECCIONES : contiene
+  CURSOS ||--o{ INSCRIPCIONES : admite
+  INSCRIPCIONES ||--o| PROGRESO_CURSO : registra
 ```
 
-Las tablas se crean en `supabase/migrations/0001`–`0010`. Las relaciones claves son UUID con restricciones FK, unicidad de solicitud/inscripción/calificación y validaciones CHECK de dominios y longitudes. Un trigger limita a cinco servicios activos por persona.
+Los nombres del diagrama están traducidos para facilitar su lectura. Corresponden, respectivamente, a `profiles`, `skills`, `services`, `service_images`, `requests`, `conversations`, `messages`, `message_attachments`, `ratings`, `reports`, `audit_logs`, `admin_requests`, `courses`, `course_lessons`, `course_enrollments` y `course_progress`. Las tablas se crean en `supabase/migrations/0001`–`0010`. Las relaciones clave usan UUID con restricciones FK, unicidad de solicitud/inscripción/valoración y validaciones CHECK de dominios y longitudes. Un trigger limita a cinco servicios activos por persona.
 
 ## Tablas principales
 

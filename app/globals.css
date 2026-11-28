@@ -28,8 +28,10 @@ html[data-theme="dark"] {
 
 * { box-sizing: border-box; }
 html { background: var(--canvas); scroll-behavior: smooth; scroll-padding-top: 88px; }
-body { overflow-x: hidden; }
+body { width: 100%; overflow-x: clip; }
 img, video, iframe { max-width: 100%; }
+main, .container, .surface, .hero, .carousel-card > * { min-width: 0; }
+h1, h2, h3, p, a, button, dd, dt { overflow-wrap: anywhere; }
 body {
   margin: 0;
   background: var(--canvas);
@@ -104,7 +106,7 @@ button { cursor: pointer; }
 .rating-star:focus-visible { outline: 3px solid var(--secondary); outline-offset: 1px; }
 .dialog-backdrop { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: rgb(0 0 0 / 55%); padding: 1rem; }
 .dialog-backdrop > [role="dialog"] { width: min(100%, 760px); max-height: calc(100dvh - 2rem); overflow-y: auto; outline: none; }
-@media (max-width: 800px) {
+@media (max-width: 1100px) {
   .desktop-nav { display: none; }
   .header-inner { min-height: 72px; gap: .5rem; }
   .header-inner > a { min-width: 0; gap: .5rem; }
@@ -116,13 +118,17 @@ button { cursor: pointer; }
   .mobile-nav.is-open { max-height: 80vh; overflow-y: auto; border-top-width: 1px; padding-top: .5rem; padding-bottom: .75rem; opacity: 1; }
   .mobile-nav-link { min-height: 44px; display: flex; align-items: center; border-radius: 8px; padding: .6rem .75rem; color: var(--muted); font-size: .95rem; font-weight: 700; }
   .mobile-nav-link:hover, .mobile-nav-link[aria-current="page"] { background: var(--primary-soft); color: var(--primary); }
+}
+@media (max-width: 800px) {
   .container { width: min(100% - 1.25rem, 1200px); }
   .card { padding: 1rem; }
+  .hero { grid-template-columns: 1fr; }
   .carousel-card { grid-template-columns: 1fr; }
   .carousel-card > :last-child { grid-column: auto; }
 }
 @media (max-width: 380px) {
-  .header-inner > a > span { max-width: 90px; line-height: 1.2; }
+  .header-inner { flex-wrap: wrap; }
+  .header-inner > a > span { max-width: 80px; line-height: 1.2; }
   .theme-toggle, .menu-toggle { height: 40px; width: 40px; }
   .header-inner > div { gap: .3rem; }
   .header-inner .btn { min-height: 40px; padding: .5rem .65rem; font-size: .8rem; }

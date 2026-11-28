@@ -4,13 +4,13 @@
 
 ```mermaid
 flowchart LR
-  U[ navegador ] -->|HTML y recursos| V[Vercel · frontend]
+  U[Navegador] -->|HTML y recursos| V[Vercel · interfaz web]
   U -->|/api/v1/* con cookies| V
-  V -->|rewrite HTTPS /api/v1/*| R[Render · API REST]
-  R -->|Auth, PostgreSQL, Storage| S[Supabase]
-  V -->|JS SDK: carga con URL firmada| S
-  G1[GitHub · ganesha-tantra] -->|main| V
-  G2[GitHub · ganesha-tantra-api] -->|main| R
+  V -->|Reescritura HTTPS /api/v1/*| R[Render · API REST]
+  R -->|Autenticación, PostgreSQL y almacenamiento| S[Supabase]
+  V -->|SDK de JavaScript · carga con URL firmada| S
+  G1[GitHub · ganesha-tantra] -->|Rama principal main| V
+  G2[GitHub · ganesha-tantra-api] -->|Rama principal main| R
 ```
 
 Frontend y backend son ahora repositorios y servicios de despliegue independientes. El navegador conserva un origen para las peticiones REST: Vercel reescribe `/api/v1/*` a `RENDER_API_URL`, de modo que la cookie de Supabase se reenvía al backend sin exponer el dominio de Render al código UI. La API valida la sesión de nuevo en el servidor.

@@ -6,10 +6,10 @@ import { LandingCarousel } from "@/components/LandingCarousel";
 export default function Home() {
   return <AppShell>
     <div className="container space-y-10 py-10 md:py-16">
-      <section className="hero grid items-center gap-10 p-6 md:grid-cols-[1.05fr_.95fr] md:p-12">
+      <section className="hero grid items-center gap-6 p-4 sm:gap-10 sm:p-6 lg:grid-cols-[1.05fr_.95fr] lg:p-12">
         <div className="space-y-6">
           <p className="eyebrow">Una comunidad que comparte</p>
-          <h1 className="max-w-3xl text-4xl font-bold tracking-tight md:text-6xl">Tus habilidades pueden abrir nuevos caminos.</h1>
+          <h1 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-6xl">Tus habilidades pueden abrir nuevos caminos.</h1>
           <p className="reading-width text-lg muted">Ganesha Tantra conecta talentos, aprendizajes y oportunidades de colaboración en un entorno seguro, claro y libre de sobrecarga sensorial.</p>
           <div className="flex flex-wrap gap-3">
               <Link href="/auth/login" className="btn btn-primary">Explorar habilidades</Link>
