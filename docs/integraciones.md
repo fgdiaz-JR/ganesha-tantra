@@ -14,4 +14,3 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-11-28 | 8867b2a | a705e28 | Vercel | Render | GET /api/v1/auth | HTTP 200 por Vercel y Render; `user: null`, `role: null` en sesión anónima | REAL | Commit backend `a705e284`; deploy Render `dep-dc5hteofa9lc73bcf3sg` live. La prueba verifica disponibilidad/rewrite, no autorización de una sesión autenticada. |
 
-No pegues cookies, JWT, emails, URLs firmadas vigentes ni datos personales. Enlaza artifacts restringidos o guarda evidencias saneadas.
