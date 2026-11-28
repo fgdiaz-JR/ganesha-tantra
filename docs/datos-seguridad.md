@@ -69,4 +69,4 @@ Frontend y backend necesitan `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_
 | Mutaciones repetidas | Restricciones únicas en solicitudes, inscripciones y valoraciones; los endpoints traducen duplicados a `409`. |
 | Secreto comprometido | Solo clave anon pública; no guardar claves privadas en Git. |
 
-Las políticas RLS son parte del contrato de seguridad y deben revisarse al modificar tablas o migraciones. Antes de producción, comprobar con pruebas negativas que un usuario suspendido o sin perfil no pueda acceder o mutar recursos. No se debe inferir seguridad completa solo por ocultar enlaces en UI.
+
