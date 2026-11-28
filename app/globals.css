@@ -94,8 +94,7 @@ button { cursor: pointer; }
 .service-result-hint { margin-top: auto; padding-top: .75rem; color: var(--primary); font-size: .875rem; font-weight: 700; }
 .modal-panel { max-height: min(90vh, 760px); overflow-y: auto; }
 .carousel-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 1.5rem; padding: 1.5rem; }
-.carousel-placeholder { display: flex; min-height: 220px; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; border-radius: 12px; background: linear-gradient(135deg, var(--primary-soft), var(--surface-elevated)); color: var(--primary); font-weight: 700; }
-.carousel-placeholder small { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.carousel-image { position: relative; min-height: 220px; aspect-ratio: 2 / 1; overflow: hidden; border-radius: 12px; background: var(--surface-elevated); }
 .carousel-card > :last-child { grid-column: 1 / -1; }
 .carousel-dot { position: relative; height: 24px; width: 24px; flex: 0 0 24px; border: 0; border-radius: 50%; background: transparent; padding: 0; }
 .carousel-dot::before { position: absolute; inset: 7px; border-radius: 50%; background: var(--muted); content: ""; }
