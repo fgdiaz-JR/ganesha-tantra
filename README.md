@@ -94,7 +94,3 @@ Los servicios y repositorios sí están separados. La API todavía usa Next.js R
 ## Migraciones
 
 Aplica las migraciones en orden numérico antes de desplegar una versión que dependa de ellas. Las migraciones actuales cubren perfiles, servicios, solicitudes, mensajes, roles administrativos, cursos y materiales. Las migraciones ya aplicadas en un entorno no se vuelven a ejecutar manualmente sin revisar primero el estado de la base de datos.
-
-## Licencia y contribuciones
-
-No se declara una licencia de código abierto en este repositorio. Antes de reutilizar o redistribuir el proyecto, confirma la licencia con sus responsables. Para contribuir, abre una rama, documenta el cambio y adjunta resultados verificables de lint, build y pruebas relevantes.
