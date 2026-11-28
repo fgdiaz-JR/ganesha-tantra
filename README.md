@@ -83,7 +83,6 @@ El proyecto no incluye actualmente comandos `test` ni una suite automatizada. Co
 - [Historias y backlog](docs/gestion-agil.md)
 - [Decisiones y patrones de diseño](docs/decisiones-tecnicas.md)
 - [Matriz de integración y evidencias](docs/integraciones.md)
-- [Guía de evaluación del proyecto 2026B](docs/rubrica-2026B.md)
 
 ## Estado y alcance arquitectónico
 
