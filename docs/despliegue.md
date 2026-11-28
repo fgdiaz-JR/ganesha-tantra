@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Frontend | Vercel, repo `fgdiaz-JR/ganesha-tantra`, rama `main` | <https://ganesha-tantra.vercel.app> |
 | API | Render, repo `fgdiaz-JR/ganesha-tantra-api`, rama `main` | <https://ganesha-tantra-api.onrender.com> |
-| Identidad, DB y Storage | Supabase | URL privada al proyecto; configurar por entorno. |
+| Identidad, DB y Storage | Supabase | https://rvnvisgfmwdtnpuzbapd.supabase.co |
 
 ## Variables
 
