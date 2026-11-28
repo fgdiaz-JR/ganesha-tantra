@@ -17,15 +17,3 @@ Este backlog inicial convierte las capacidades presentes en historias comprobabl
 | P1 | HU-09 | Como Super, quiero administrar roles, solicitudes y suspensiones. | Acceso Super; solicitudes vencidas no se aprueban; cambios auditados. | Implementada; faltan pruebas. |
 | P0 | HU-10 | Como equipo, quiero desplegar UI y API independientemente. | Repos separados, despliegues independientes, contrato REST compatible y verificación extremo a extremo. | Separación desplegada; registrar pruebas por release. |
 
-## Definición de terminado sugerida
-
-- Criterios de aceptación cubiertos por casos positivos y negativos.
-- Permisos validados en backend y RLS para cada dato sensible.
-- npm run lint y npm run build pasan en el repositorio afectado.
-- Migración reproducible y aplicada al ambiente correspondiente, si aplica.
-- Contrato API, README y matriz de integración actualizados.
-- Evidencia adjunta al commit/PR; riesgos o límites registrados.
-
-## Seguimiento de sprint
-
-Antes de cada sprint, agrega responsable, estimación acordada, sprint, estado y bloqueos por historia. Al cierre, actualiza el estado con el SHA de referencia y enlaza pruebas ejecutadas; no marques como completado algo solo porque existe una pantalla.
