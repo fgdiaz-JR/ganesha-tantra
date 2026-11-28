@@ -1,9 +1,5 @@
 # Plan de pruebas y verificación (V&V)
 
-## Estado de automatización
-
-El repositorio no contiene una suite de pruebas automatizadas ni un script de test. npm run lint y npm run build son verificaciones disponibles, pero no sustituyen pruebas de unidad, integración o aceptación. No se declara que los casos de esta matriz se hayan ejecutado hasta registrar fecha, versión, entorno, resultado y evidencia.
-
 ## Casos de aceptación propuestos
 
 | ID | Flujo | Caso positivo | Caso negativo / seguridad | Evidencia a guardar |
@@ -21,7 +17,7 @@ El repositorio no contiene una suite de pruebas automatizadas ni un script de te
 
 ## Ejecución manual
 
-Usa cuentas de prueba separadas para Ciudadano, Moderador y Super. No reutilices datos personales reales. Para cada caso:
+Se usan cuentas de prueba separadas para Ciudadano, Moderador y Super. Para cada caso:
 
 1. Registra commit SHA, ambiente y fecha.
 2. Ejecuta el paso positivo y verifica status/body.
@@ -29,13 +25,3 @@ Usa cuentas de prueba separadas para Ciudadano, Moderador y Super. No reutilices
 4. Guarda captura o export de Postman saneado de cookies, JWT, email y datos sensibles.
 5. Registra defecto, severidad, responsable y re-ejecución tras corregir.
 
-## Verificaciones disponibles
-
-    npm run lint
-    npm run build
-
-Ejecuta esos comandos por separado en cada repositorio. Documenta los resultados del commit evaluado; un resultado anterior no prueba el build actual.
-
-## Evidencia observada
-
-El endpoint de salud respondió HTTP 200 directamente en Render y a través del dominio Vercel durante la configuración del despliegue independiente (2026-11-28). Esto comprueba conectividad básica sin cookie; no demuestra por sí solo flujos autenticados ni autorización negativa.

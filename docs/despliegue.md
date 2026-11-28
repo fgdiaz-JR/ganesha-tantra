@@ -48,8 +48,3 @@ curl -i https://ganesha-tantra.vercel.app/api/v1/auth
 
 Respuesta esperada para sesión anónima: HTTP `200` y un objeto `data` con `user: null` y `role: null`. El plan gratuito de Render puede suspender el servicio inactivo y aumentar la latencia de la primera petición.
 
-## Rollback
-
-- **Frontend:** selecciona un deployment anterior en Vercel y promuévelo.
-- **API:** selecciona un deploy anterior en Render o revierte el commit del repo API.
-- **Base de datos:** las migraciones deben ser compatibles hacia atrás cuando haya dos despliegues en transición. No reviertas SQL destructivo sin respaldo y plan de recuperación.
