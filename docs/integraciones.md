@@ -1,7 +1,5 @@
 # Matriz de integración y evidencias
 
-Registrar las interacciones que exige la rúbrica. Estado REAL significa que la interacción existe entre servicios en despliegue; no significa que todos los casos de aceptación estén probados. No presentar MOCK como integración final.
-
 | Proveedor | Consumidor | Endpoint / puerto | Contrato | Estado | Evidencia disponible o pendiente |
 | --- | --- | --- | --- | --- | --- |
 | Frontend Vercel | API Render | GET /api/v1/auth (HTTPS/443) | JSON data con user null y role null sin sesión. | REAL | HTTP 200 observado en producción el 2026-11-28. Capturar evidencia por release. |
