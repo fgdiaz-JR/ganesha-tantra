@@ -14,6 +14,6 @@ Registrar las interacciones que exige la rúbrica. Estado REAL significa que la 
 
 | Fecha UTC | Commit frontend | Commit backend | Proveedor | Consumidor | Endpoint | Respuesta observada | Estado | Evidencia |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-11-28 | 6118d68 | extracción inicial pendiente | Vercel | Render | GET /api/v1/auth | HTTP 200 por Vercel y Render; sesión anónima | REAL | Adjuntar capturas/logs saneados al entregar. |
+| 2026-11-28 | 8867b2a | a705e28 | Vercel | Render | GET /api/v1/auth | HTTP 200 por Vercel y Render; `user: null`, `role: null` en sesión anónima | REAL | Commit backend `a705e284`; deploy Render `dep-dc5hteofa9lc73bcf3sg` live. La prueba verifica disponibilidad/rewrite, no autorización de una sesión autenticada. |
 
 No pegues cookies, JWT, emails, URLs firmadas vigentes ni datos personales. Enlaza artifacts restringidos o guarda evidencias saneadas.
