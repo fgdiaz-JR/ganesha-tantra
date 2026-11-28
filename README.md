@@ -5,11 +5,11 @@ Plataforma web en español para compartir habilidades, publicar servicios de tru
 ## Entornos publicados
 
 - **Aplicación web:** <https://ganesha-tantra.vercel.app>
-- **API REST:** <https://ganesha-tantra-api.onrender.com>
+- **API REST (comprobación):** <https://ganesha-tantra-api.onrender.com/api/v1/auth>
 - **Repositorio:** <https://github.com/fgdiaz-JR/ganesha-tantra>
 - **Repositorio del backend:** <https://github.com/fgdiaz-JR/ganesha-tantra-api>
 
-La API y la interfaz se desarrollan y despliegan desde repositorios independientes. `GET /api/v1/auth` funciona como comprobación básica de disponibilidad de la API.
+La API y la interfaz se desarrollan y despliegan desde repositorios independientes. La ruta raíz del servicio no publica una página; `GET /api/v1/auth` funciona como comprobación básica de disponibilidad de la API.
 
 ## Funcionalidad
 

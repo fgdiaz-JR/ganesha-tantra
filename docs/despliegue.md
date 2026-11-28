@@ -5,7 +5,7 @@
 | Componente | Proveedor | URL |
 | --- | --- | --- |
 | Frontend | Vercel, repo `fgdiaz-JR/ganesha-tantra`, rama `main` | <https://ganesha-tantra.vercel.app> |
-| API | Render, repo `fgdiaz-JR/ganesha-tantra-api`, rama `main` | <https://ganesha-tantra-api.onrender.com> |
+| API (comprobación) | Render, repo `fgdiaz-JR/ganesha-tantra-api`, rama `main` | <https://ganesha-tantra-api.onrender.com/api/v1/auth> |
 | Identidad, DB y Storage | Supabase | https://rvnvisgfmwdtnpuzbapd.supabase.co |
 
 ## Variables
